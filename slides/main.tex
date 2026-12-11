@@ -1,11 +1,13 @@
-% Overleaf: main.tex, compiler pdfLaTeX. Exactly three slides.
-% Editable chart values are stored in figures/*.csv.
+% Overleaf: compiler pdfLaTeX. Five slides; notes are hidden.
+% Charts are editable: numerical values are in figures/*.csv.
+\RequirePackage{fix-cm}
 \documentclass[10pt,aspectratio=169]{beamer}
 \usepackage[T2A]{fontenc}
 \usepackage[utf8]{inputenc}
 \usepackage[russian]{babel}
 \usepackage{amsmath,booktabs,array}
 \usepackage{pgfplots}
+\usetikzlibrary{arrows.meta,positioning,calc}
 \pgfplotsset{compat=1.18}
 \definecolor{ink}{HTML}{172B3A}
 \definecolor{muted}{HTML}{536572}
@@ -18,144 +20,226 @@
 \setbeamerfont{frametitle}{size=\fontsize{15}{17}\selectfont,series=\bfseries}
 \setbeamersize{text margin left=6mm,text margin right=6mm}
 \setbeamertemplate{navigation symbols}{}
-\setbeamertemplate{footline}{\hfill\color{muted}\fontsize{6.5}{7}\selectfont\insertframenumber/3\hspace{6mm}\vspace{2mm}}
+\setbeamertemplate{footline}{\hfill\color{muted}\fontsize{6.5}{7}\selectfont\insertframenumber/5\hspace{6mm}\vspace{2mm}}
 \setbeameroption{hide notes}
-\newcommand{\subtext}[1]{{\color{muted}\fontsize{8.4}{10}\selectfont #1\par}}
-\newcommand{\smalltext}[1]{{\color{muted}\fontsize{7.3}{9}\selectfont #1\par}}
+\newcommand{\subtext}[1]{{\color{muted}\fontsize{9}{11}\selectfont #1\par}}
+\newcommand{\smalltext}[1]{{\color{muted}\fontsize{7.5}{9}\selectfont #1\par}}
 \newcommand{\takeaway}[1]{{\color{green}\bfseries\fontsize{11}{13}\selectfont #1\par}}
+\newcommand{\head}[1]{{\bfseries\color{ink}#1\par}\vspace{2mm}}
+\tikzset{flow/.style={draw=grid,fill=white,align=center,inner sep=5pt,
+ font=\fontsize{9}{11}\selectfont,text=ink},
+ link/.style={-{Stealth[length=2mm]},line width=.8pt,draw=muted}}
 \pgfplotsset{deckaxis/.style={
- width=6.65cm,height=3.55cm,
- ymin=0,ymax=103,ytick={0,20,40,60,80,100},
+ width=6.9cm,height=3.3cm,
+ ymin=0,ymax=104,ytick={0,20,40,60,80,100},
  axis lines=left,axis line style={grid},tick style={draw=none},
  ymajorgrids=true,grid style={grid},
- tick label style={font=\fontsize{7}{8}\selectfont,text=muted},
- label style={font=\fontsize{7}{8}\selectfont,text=muted},
- title style={font=\fontsize{9}{10}\selectfont\bfseries,text=ink},
- legend style={draw=none,font=\fontsize{7}{8}\selectfont,at={(0.5,-0.27)},anchor=north,legend columns=3,/tikz/every even column/.append style={column sep=3pt}},
- xlabel={},scaled ticks=false,
- every axis plot/.append style={line width=1pt,mark size=1.6pt}
+ tick label style={font=\fontsize{8}{9}\selectfont,text=muted},
+ label style={font=\fontsize{8}{9}\selectfont,text=muted},
+ title style={font=\fontsize{10}{12}\selectfont\bfseries,text=ink},
+ xlabel={Число трайлов $R$},ylabel={Accuracy, \%},
+ scaled ticks=false,clip=false,
+ every axis plot/.append style={line width=1.1pt,mark size=1.9pt}
 }}
 \newcommand{\curves}[1]{%
- \addplot[gray,mark=*] table[x=cycles,y=uniform,col sep=comma]{figures/#1.csv};
- \addlegendentry{Без языка}
- \addplot[blue,mark=square*] table[x=cycles,y=char4,col sep=comma]{figures/#1.csv};
- \addlegendentry{Char4}
- \addplot[green,mark=triangle*] table[x=cycles,y=kenlm,col sep=comma]{figures/#1.csv};
- \addlegendentry{KenLM}
+ \addplot[gray,dashed,mark=o] table[x=R,y=uniform,col sep=comma]{figures/#1.csv};
+ \addplot[blue,mark=square] table[x=R,y=char4,col sep=comma]{figures/#1.csv};
+ \addplot[green,mark=triangle] table[x=R,y=ppm,col sep=comma]{figures/#1.csv};
 }
+\newcommand{\legendline}{%
+ \begin{center}\vspace{-2mm}
+ \fontsize{8.5}{10}\selectfont
+ \textcolor{gray}{$\circ$\ Равномерный}\hspace{9mm}
+ \textcolor{blue}{$\square$\ Char4}\hspace{9mm}
+ \textcolor{green}{$\triangle$\ PPM}
+ \end{center}\vspace{-2mm}}
+
 \begin{document}
 
-\begin{frame}[t]{Контекст помогает выбирать буквы по ЭЭГ}
-\subtext{ЭЭГ-спеллер: пользователь смотрит на букву, а система распознаёт реакцию на её подсветку}
-\vspace{4mm}
-{\color{blue}\bfseries\fontsize{14}{17}\selectfont
-Оценка ЭЭГ $\times$ вероятность по тексту $\rightarrow$ выбор буквы\par}
-\vspace{4mm}
-{\bfseries Одна и та же запись ЭЭГ --- три варианта языкового источника\par}
+\begin{frame}[t]{Влияние моделей источника на качество\\декодирования текста в ЭЭГ-спеллере}
+\subtext{Барабанщиков М. А.\quad Научный руководитель и консультант: Майсурадзе А. И.}
 \vspace{3mm}
-{\fontsize{9}{11}\selectfont\renewcommand{\arraystretch}{1.45}
-\begin{tabular}{@{}p{3.0cm}p{5.0cm}p{5.9cm}@{}}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.49\textwidth}
+\head{Ввод текста по реакции мозга}
+Пользователь сосредоточен на символе.\\
+Строки и столбцы клавиатуры мигают.\\
+Система анализирует записанную ЭЭГ.\par
+\vspace{3mm}
+\head{Вопрос исследования}
+Помогут ли модели источника\\
+точнее выбирать следующий символ\\
+при меньшем числе предъявлений?
+\end{column}
+\begin{column}{.47\textwidth}
+\centering
+\begin{tikzpicture}
+\node[flow,text width=5.5cm] (eeg) {Реакция на подсветки\quad\textbf{ЭЭГ}};
+\node[flow,text width=5.5cm,below=4mm of eeg] (txt) {Предыдущий текст\quad\textbf{«приве»}};
+\node[flow,draw=blue,fill=blue!5,text width=5.5cm,below=5mm of txt] (choice) {Совместный выбор следующего символа};
+\node[below=2mm of choice,font=\fontsize{20}{22}\selectfont\bfseries,text=blue] (letter) {т};
+\draw[link] (eeg.east) -- ++(.25,0) |- (choice.east);
+\draw[link] (txt) -- (choice);
+\draw[link] (choice) -- (letter);
+\end{tikzpicture}
+\smalltext{Схематический пример посимвольного выбора}
+\end{column}
+\end{columns}
+\vfill
+\takeaway{Сравниваем вклад языка при одинаковых наблюдениях ЭЭГ}
+\vspace{2mm}
+\end{frame}
+
+\begin{frame}[t]{Источник прогнозирует один из 48 символов}
+\subtext{Общий алфавит: 33 буквы, 10 цифр, пробел и четыре знака препинания}
+\vspace{3mm}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.39\textwidth}
+\head{Контекст языковой модели}
+{\fontsize{9}{11}\selectfont\renewcommand{\arraystretch}{1.5}
+\begin{tabular}{@{}ll@{}}
 \toprule
-\textbf{Источник} & \textbf{Что учитывает} & \textbf{Как влияет на выбор}\\
-\midrule
-Равномерный & Текст не учитывается & Все символы равновероятны\\
-Char4 & До трёх предыдущих символов & Частоты сочетаний букв\\
-KenLM + Char4 & Предыдущие слова и начало слова & Словный и символьный контекст\\
+Равномерный & Не учитывается\\
+Char4 & До 3 символов\\
+PPM & До 5 символов\\
 \bottomrule
 \end{tabular}\par}
 \vspace{4mm}
-\takeaway{Цель: меньше ошибок и меньше стимуляции при вводе по одной букве}
-\vspace{3mm}
-\vfill
-\smalltext{Барабанщиков М. А.\quad Научный руководитель: Майсурадзе А. И.}
-
-\note{Ориентир: 50–60 секунд.
-
-Спеллер — это экранная клавиатура для ввода без движения рук. Пользователь смотрит на нужную букву, строки и столбцы мигают, а декодер оценивает реакцию мозга. Сигнал бывает неоднозначным. Языковая модель добавляет информацию о том, какая буква вероятна по уже набранному тексту. Мы сравниваем три источника на одинаковых наблюдениях: равномерный, символьную четырёхграммную модель и KenLM в смеси с Char4. Последняя использует слова и начало текущего слова. Мы сохраняем посимвольный выбор и отключаем посткоррекцию, чтобы измерить именно вклад быстрого источника.
-
-Источник: пользовательский архив SpellerM1P.zip, main.tex, разделы введения, постановки и метода.
-
-Метод Байеса: Speier et al. 2012, doi:10.1088/1741-2560/9/1/016004.
-
-KenLM: Heafield 2011, https://aclanthology.org/W11-2123/}
+\subtext{Char4 и PPM обучены на общем корпусе: 57,45 млн символов.}
+\vspace{2mm}
+\subtext{На выходе: 48 вероятностей $p(c)$.\\
+У равномерного источника $p(c)=1/48$.}
+\end{column}
+\begin{column}{.58\textwidth}
+\centering
+\begin{tikzpicture}[node distance=3mm]
+\node[flow,text width=7.5cm] (window) {Окно ЭЭГ одного мигания: от $-0{,}1$ до $0{,}8$ с};
+\node[flow,text width=7.5cm,below=of window] (decoder) {xDAWN+LDA или EEGNet: одна оценка мигания};
+\node[flow,text width=7.5cm,below=of decoder] (sum) {Сумма оценок строки и столбца за $R$ трайлов};
+\node[flow,draw=blue,text width=7.5cm,below=of sum] (lik) {Физиологическое распределение $\ell(c)$: 48 значений};
+\draw[link] (window)--(decoder);
+\draw[link] (decoder)--(sum);
+\draw[link] (sum)--(lik);
+\end{tikzpicture}
+\end{column}
+\end{columns}
+\vspace{2mm}
+{\color{blue}\fontsize{13}{15}\selectfont
+\begin{center}$\displaystyle
+ w(c)=p(c)\,\ell(c),\qquad
+ q(c)=\frac{w(c)}{\sum_a w(a)},\qquad
+ \widehat c=\arg\max_c q(c).
+$\end{center}}
+\vspace{-2mm}
+\smalltext{$p(c)$ --- языковая вероятность. Перемножаем два вектора, нормируем, выбираем максимум.}
 \end{frame}
 
-\begin{frame}[t]{На синтетике KenLM снижает ошибку текста на 37,75\%}
-\subtext{40 фраз $\cdot$ 1\,406 символов $\cdot$ 5 прогонов на фразу $\cdot$ одинаковые наблюдения для всех источников}
+\begin{frame}[t]{Два эксперимента различаются контекстом}
+\subtext{Реальная запись: NVX136, один участник, 57 символов. Повторная обработка одного сеанса.}
 \vspace{3mm}
-\begin{columns}[T,onlytextwidth]
-\begin{column}{.49\textwidth}
-\centering
-\begin{tikzpicture}
-\begin{axis}[deckaxis,title={Верно выбранные символы, \%},xmin=.6,xmax=5.4,xtick={1,3,5}]
-\curves{simulation}
-\end{axis}
-\end{tikzpicture}\par
-\vspace{1mm}
-\smalltext{Циклов на символ; правильное начало фразы}
-\end{column}
-\begin{column}{.49\textwidth}
-\centering
-\begin{tikzpicture}
-\begin{axis}[deckaxis,title={Ошибка текста CER, \%},ybar,bar width=12mm,bar shift=0pt,unbounded coords=discard,
- ymin=0,ymax=25,ytick={0,5,10,15,20,25},xmin=.5,xmax=3.5,
- xtick={1,2,3},xticklabels={Без языка,Char4,KenLM},xlabel={},
- nodes near coords,point meta=y,
- every node near coord/.append style={font=\fontsize{9}{10}\selectfont\bfseries,text=ink,/pgf/number format/fixed,/pgf/number format/precision=2,/pgf/number format/fixed zerofill,/pgf/number format/use comma},
- enlarge x limits=false]
-\addplot[fill=gray,draw=none,restrict x to domain=1:1] table[x=index,y=cer,col sep=comma]{figures/cer.csv};
-\addplot[fill=blue,draw=none,restrict x to domain=2:2] table[x=index,y=cer,col sep=comma]{figures/cer.csv};
-\addplot[fill=green,draw=none,restrict x to domain=3:3] table[x=index,y=cer,col sep=comma]{figures/cer.csv};
-\end{axis}
-\end{tikzpicture}\par
+{\fontsize{10}{12}\selectfont\bfseries
+«съешь ещё этих мягких французских булок, да выпей же чаю.»\par}
 \vspace{4mm}
-\smalltext{Контекст: собственный текст $\cdot$ 5 циклов}
-\vspace{1mm}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.46\textwidth}
+\head{1. Правильный контекст}
+Модель каждый раз получает\\
+эталонное начало фразы.\par
+\vspace{2mm}
+{\color{blue}\textbf{«съе»}\quad $\longrightarrow$ ожидается «ш»\par}
+\vspace{4mm}
+\head{2. Собственный контекст}
+Модель получает ранее выбранный\\
+текст, включая ошибки.\par
+\vspace{2mm}
+{\color{blue}Выбор символа $\longrightarrow$ новый контекст\par}
+\end{column}
+\begin{column}{.50\textwidth}
+\head{Одна эпоха: выбор одного символа}
+\begin{tikzpicture}
+\foreach \i in {1,...,7}{
+ \ifnum\i<4 \def\cellcolor{blue!15}\else\def\cellcolor{grid!45}\fi
+ \node[draw=grid,fill=\cellcolor,minimum width=.75cm,minimum height=.65cm,
+ font=\small] at ({(\i-1)*.84},0) {\i};}
+\draw[link] (0,-.55)--(1.68,-.55);
+\node[anchor=north west,font=\fontsize{8}{10}\selectfont,text=muted]
+ at (-.37,-.75) {Пример: учитываем первые $R=3$ трайла};
+\end{tikzpicture}\par
+\vspace{2mm}
+\subtext{Один трайл: все 5 строк и 10 столбцов\\
+мигают по разу. Каждый символ --- дважды.}
+\vspace{3mm}
+\subtext{$R=1,\ldots,7$ в обоих режимах.\\
+Без физиологии: только язык с правильным контекстом.}
 \end{column}
 \end{columns}
-\vspace{3mm}
-\takeaway{CER --- доля исправлений: 19,10\% $\rightarrow$ 12,67\% (Char4) $\rightarrow$ 11,89\% (KenLM)}
 \vfill
-
-\note{Ориентир: 55–65 секунд.
-
-Сначала сравнение проведено в имитации на сорока русских фразах. Левый график отвечает на вопрос, насколько точно выбирается очередная буква при правильном предыдущем тексте. При пяти циклах базовый вариант даёт около 81 процента, Char4 — 92, KenLM — 93. Правый график ближе к последовательному вводу: модель видит собственный текст, включая ошибки. CER — это количество вставок, удалений и замен, необходимых для восстановления эталона, делённое на его длину. Для равномерного источника ошибка составляет 19,10 процента, для Char4 — 12,67, для KenLM — 11,89. KenLM уменьшает её на 37,75 процента относительно базового режима. Интервалы показывают вариативность по фразам; здесь не заявляется статистически доказанное превосходство KenLM над Char4.
-
-Источник: SpellerM1P.zip, рисунок native\_main.pdf и таблица имитационного сравнения. Точные данные: code/results/native/summary.json ранее выполненного эксперимента; совпадение исходного рисунка с архивом проверено. 95\% интервалы перечислены в порядке Без языка, Char4, KenLM. Интервалы показаны текстом вместо отрезков, чтобы сохранить редактируемые диаграммы.
-
-Прирост 37,75\% — относительное уменьшение CER, не процентные пункты. Имитация не является записью реальной ЭЭГ.}
+\takeaway{Два декодера и три источника получают одинаковые наблюдения}
+\vspace{2mm}
+\smalltext{Итоговый текст: Accuracy и CER. Языковой прогноз до объединения: Top-1 и BPC.}
 \end{frame}
 
-\begin{frame}[t]{На реальной ЭЭГ: 57 из 57 символов по пяти циклам}
-\subtext{NVX136 $\cdot$ один участник $\cdot$ 57 символов $\cdot$ в реальном времени $\cdot$ без дообучения и посткоррекции}
+\begin{frame}[t]{Правильный контекст повышает точность}
+\subtext{Перед каждым выбором источник получает эталонный префикс. Точность по 57 символам.}
 \vspace{2mm}
-\takeaway{При 5 циклах: без языка --- 54/57; Char4 и KenLM --- 57/57}
+\legendline
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.49\textwidth}\centering
+\begin{tikzpicture}\begin{axis}[deckaxis,title={xDAWN+LDA},xmin=-.1,xmax=7.1,xtick={0,...,7}]
+\curves{correct_context_xlda}
+\end{axis}\end{tikzpicture}
+\end{column}
+\begin{column}{.49\textwidth}\centering
+\begin{tikzpicture}\begin{axis}[deckaxis,title={EEGNet},xmin=-.1,xmax=7.1,xtick={0,...,7}]
+\curves{correct_context_eegnet}
+\end{axis}\end{tikzpicture}
+\end{column}
+\end{columns}
+\vspace{2mm}
+\takeaway{При одном трайле Char4: 50,9\% $\to$ 77,2\% и 43,9\% $\to$ 78,9\%}
+\vspace{3mm}
+{\fontsize{8.5}{10}\selectfont\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+\textbf{Только язык ($R=0$)} & Равномерный & Char4 & PPM\\
+Top-1: верно предсказанные символы, \% & 5,26 & 36,84 & 38,60\\
+BPC: средняя неожиданность эталона, бит/символ & 5,585 & 3,008 & 2,800\\
+\bottomrule
+\end{tabular}\par}
+\vfill
+\end{frame}
+
+\begin{frame}[t]{С Char4 и EEGNet достаточно пяти трайлов}
+\subtext{Собственный контекст: каждый следующий прогноз зависит от ранее выбранных символов.}
+\vspace{2mm}
+\legendline
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.49\textwidth}\centering
+\begin{tikzpicture}\begin{axis}[deckaxis,title={xDAWN+LDA},xmin=.9,xmax=7.1,xtick={1,...,7}]
+\curves{own_context_xlda}
+\end{axis}\end{tikzpicture}
+\end{column}
+\begin{column}{.49\textwidth}\centering
+\begin{tikzpicture}\begin{axis}[deckaxis,title={EEGNet},xmin=.9,xmax=7.1,xtick={1,...,7}]
+\curves{own_context_eegnet}
+\end{axis}\end{tikzpicture}
+\end{column}
+\end{columns}
+\vspace{2mm}
+\takeaway{57/57 с EEGNet: Char4 --- 5 трайлов, PPM --- 6, равномерный --- 7}
 \vspace{3mm}
 \begin{columns}[T,onlytextwidth]
-\begin{column}{.49\textwidth}
-\centering
-\begin{tikzpicture}
-\begin{axis}[deckaxis,title={xDAWN + LDA $\cdot$ точность, \%},height=3.2cm,xmin=.7,xmax=7.3,xtick={1,2,3,4,5,6,7}]
-\curves{xlda}
-\end{axis}
-\end{tikzpicture}\par
-\smalltext{Циклов на символ}
+\begin{column}{.48\textwidth}
+{\color{blue}\bfseries\fontsize{13}{15}\selectfont $-28{,}6\%$ предъявлений\par}
+\subtext{Пять трайлов вместо семи\\
+при повторной обработке записи}
 \end{column}
-\begin{column}{.49\textwidth}
-\centering
-\begin{tikzpicture}
-\begin{axis}[deckaxis,title={EEGNet $\cdot$ точность, \%},height=3.2cm,xmin=.7,xmax=7.3,xtick={1,2,3,4,5,6,7}]
-\curves{eegnet}
-\end{axis}
-\end{tikzpicture}\par
-\smalltext{Циклов на символ}
+\begin{column}{.48\textwidth}
+{\bfseries При $R=5$: равномерный $\to$ Char4\par}
+\subtext{Accuracy: $94{,}74\%\to100\%$\\
+CER: $5{,}26\%\to0\%$}
 \end{column}
 \end{columns}
-\vspace{3mm}
-{\color{blue}\bfseries\fontsize{11}{13}\selectfont
-Стимуляция, 7 $\rightarrow$ 5 циклов: 22,17 $\rightarrow$ 15,83 с на символ ($-28{,}6\%$)\par}
-\vspace{2mm}
 \vfill
 \end{frame}
-
 \end{document}
